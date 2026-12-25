@@ -1,0 +1,10 @@
+# Keep local inputs and generated reports out of commits
+.env
+.env.*
+.venv/
+__pycache__/
+*.py[cod]
+*.json
+!local.json
+!remote.json
+*.jsonc
