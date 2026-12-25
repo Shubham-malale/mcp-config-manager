@@ -1,5 +1,11 @@
 # MCP Config Manager
 
+[![Project checks](https://github.com/Shubham-malale/mcp-config-manager/actions/workflows/checks.yml/badge.svg)](https://github.com/Shubham-malale/mcp-config-manager/actions/workflows/checks.yml)
+[![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Shubham-malale/mcp-config-manager/blob/main/LICENSE)
+
+[Contributing](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CONTRIBUTING.md) | [Security](https://github.com/Shubham-malale/mcp-config-manager/blob/main/SECURITY.md) | [Changelog](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CHANGELOG.md) | [Code of Conduct](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CODE_OF_CONDUCT.md)
+
 Inspect and combine local JSON server profiles without executing commands, contacting a server or modifying installed clients. Python 3.10+ and no third-party dependencies.
 
 ## Try two dummy profiles
@@ -26,4 +32,4 @@ This is a structural review, not a trust assessment. Arguments, placeholders and
 
 ## Contributing
 
-Run the tests and include a small synthetic fixture in any bug report. Never share credentials or real private data. MIT license.
+See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), and [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md). Run the tests and include a small synthetic fixture in any bug report. Never share credentials or real private data. MIT license.
