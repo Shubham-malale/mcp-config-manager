@@ -9,8 +9,16 @@ class ProfileTests(unittest.TestCase):
         self.assertTrue(inspect(cfg,"servers")["findings"])
         cfg["inputs"] = [{"id":"token"}]
         self.assertFalse(inspect(cfg,"servers")["findings"])
+        cfg["servers"]["x"]["headers"]["Authorization"] = "bearer " + ref
+        self.assertFalse(inspect(cfg,"servers")["findings"])
         cfg["inputs"].append({"id":"token"})
         self.assertTrue(inspect(cfg,"servers")["findings"])
+
+    def test_direct_secret_field_redacted(self):
+        cfg = {"servers":{"x":{"url":"https://example.org","apiKey":"fake-direct-secret"}}}
+        result = inspect(cfg,"servers")
+        self.assertTrue(result["findings"])
+        self.assertNotIn("fake-direct-secret",str(result))
 
     def test_argument_redaction(self):
         for args in [["--api-key=private-marker"], ["--token","private-marker"]]:
