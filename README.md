@@ -4,7 +4,7 @@
 [![Python 3.10+](https://img.shields.io/badge/python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](https://github.com/Shubham-malale/mcp-config-manager/blob/main/LICENSE)
 
-[Contributing](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CONTRIBUTING.md) | [Security](https://github.com/Shubham-malale/mcp-config-manager/blob/main/SECURITY.md) | [Changelog](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CHANGELOG.md) | [Code of Conduct](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CODE_OF_CONDUCT.md)
+[Contributing](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CONTRIBUTING.md) | [Security](https://github.com/Shubham-malale/mcp-config-manager/blob/main/SECURITY.md) | [Changelog](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CHANGELOG.md) | [Code of Conduct](https://github.com/Shubham-malale/mcp-config-manager/blob/main/CODE_OF_CONDUCT.md) | [AGENTS.md](https://github.com/Shubham-malale/mcp-config-manager/blob/main/AGENTS.md)
 
 Inspect and combine local JSON server profiles without executing commands, contacting a server or modifying installed clients. Python 3.10+ and no third-party dependencies.
 
@@ -29,6 +29,21 @@ The review checks for duplicate input IDs and references to undeclared inputs in
 - Exit codes are 0 for a clean report, 1 for review findings and 2 for malformed profiles, conflicts or file errors.
 
 This is a structural review, not a trust assessment. Arguments, placeholders and unknown fields can still contain secrets or unsafe commands. Output preserves input values. Keep profiles private and review each server before using it in a client. A written file is created exclusively, with mode 0600 where supported. Check access controls separately on Windows.
+
+## Install & GitHub Action
+
+~~~sh
+python -m pip install git+https://github.com/Shubham-malale/mcp-config-manager.git
+mcp-config --help
+~~~
+
+~~~yaml
+- uses: Shubham-malale/mcp-config-manager@main
+  with:
+    file: mcp.json
+~~~
+
+(Pin to a release tag or commit SHA in production workflows.)
 
 ## Contributing
 

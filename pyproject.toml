@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mcp-config-manager"
+version = "0.1.1"
+description = "Offline CLI and GitHub Action to inspect and merge MCP server JSON profiles safely without printing credentials."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.10"
+keywords = ["mcp", "model-context-protocol", "json", "cli", "security", "configuration"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+]
+
+[project.scripts]
+mcp-config = "mcp_config:main"
+
+[tool.setuptools]
+py-modules = ["mcp_config"]
+
+[project.urls]
+Homepage = "https://github.com/Shubham-malale/mcp-config-manager"
+Issues = "https://github.com/Shubham-malale/mcp-config-manager/issues"
+Source = "https://github.com/Shubham-malale/mcp-config-manager"

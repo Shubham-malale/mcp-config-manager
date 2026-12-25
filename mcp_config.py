@@ -139,20 +139,25 @@ def merge(profiles):
     return result,root
 
 
-if __name__=="__main__":
+def main(argv=None):
     cli=argparse.ArgumentParser(description=__doc__)
     cli.add_argument("files",nargs="+")
     cli.add_argument("--write-new",help="Save reviewed configurations to a new private file")
-    args=cli.parse_args()
+    args=cli.parse_args(argv)
     try:
         obj,key=merge([parse(Path(f).read_text(encoding="utf-8-sig")) for f in args.files])
         report=inspect(obj,key)
         print(json.dumps(report,indent=2))
         if report["findings"]:
-            sys.exit(1)
+            return 1
         if args.write_new:
             import os
             with os.fdopen(os.open(args.write_new,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"w",encoding="utf8") as fh:
                 json.dump(obj,fh,indent=2)
+        return 0
     except (OSError,ValueError,RecursionError) as err:
         cli.error("File operation failed; check input and choose an unused output path" if isinstance(err,OSError) else str(err))
+
+
+if __name__=="__main__":
+    raise SystemExit(main())

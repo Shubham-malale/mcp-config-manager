@@ -24,3 +24,11 @@ jobs:
       - run: python -m unittest discover -v
       - run: python mcp_config.py local.json remote.json --write-new merged.json
       - run: python mcp_config.py merged.json
+      - name: Exercise bundled GitHub Action
+        uses: ./
+        with:
+          file: local.json
+          overlay: remote.json
+      - run: |
+          python -m pip install .
+          mcp-config --help
