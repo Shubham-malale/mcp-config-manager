@@ -1,0 +1,1 @@
+{"servers":{"local-example":{"type":"stdio","command":"example-server","args":["--stdio"]}}}
