@@ -40,6 +40,7 @@ def parse(text):
 
 REFERENCE = re.compile(r"\$\{(?:env:|input:)?([A-Za-z_][\w.-]*)\}")
 SECRET_FLAG = re.compile(r"^--?(?:api[-_]?key|password|token|secret|authorization|access[-_]?token)(?:=|$)",re.I)
+SECRET_KEY = re.compile(r"^(?:api[-_]?key|password|token|secret|client[-_]?secret|authorization|access[-_]?token)$",re.I)
 
 
 def inspect(obj,root):
@@ -111,9 +112,18 @@ def inspect(obj,root):
             else:
                 for v in values.values():
                     check_reference(v)
-                    raw = v.removeprefix("Bearer ") if key=="headers" else v
+                    raw = re.sub(r"^bearer\s+", "", v, flags=re.I) if key=="headers" else v
                     if v and not REFERENCE.fullmatch(raw):
                         issue("Review literal values in "+key)
+        for field, value in server.items():
+            if field in ("env", "headers") or not SECRET_KEY.match(field):
+                continue
+            if isinstance(value, str):
+                check_reference(value)
+                if value and not REFERENCE.fullmatch(value):
+                    issue("Review literal credential field on server")
+            elif value is not None:
+                issue("Review non-string credential field on server")
     return {"servers":inventory,"findings":problems}
 
 
