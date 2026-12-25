@@ -15,6 +15,8 @@ The sample profiles contain no real service endpoints or credentials. The dry ru
 
 ## Supported behavior
 
+The review checks for duplicate input IDs and references to undeclared inputs in supported argument, URL, header and environment fields. It also checks common credential flags such as --api-key and --token, mismatched transport settings and non-finite numbers. Whole environment or input placeholders and Bearer headers containing a single placeholder are recognized. These checks are intentionally conservative and do not resolve variables.
+
 - Accepts strict JSON with either servers or mcpServers. JSONC and other formats are unsupported.
 - Preserves the first profile's additional sections. Overlays must use the same root and contain only server definitions. Name conflicts and duplicate JSON properties fail.
 - Checks common stdio, HTTP and SSE shapes. Flags literal header and environment values, URL queries and remote plain HTTP for manual review.

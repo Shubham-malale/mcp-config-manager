@@ -2,6 +2,8 @@
 import argparse
 import json
 import sys
+import re
+import math
 from urllib.parse import urlsplit
 from pathlib import Path
 
@@ -19,8 +21,15 @@ def reject(_):
     raise ValueError("Invalid JSON number")
 
 
+def finite(raw):
+    value = float(raw)
+    if not math.isfinite(value):
+        reject(raw)
+    return value
+
+
 def parse(text):
-    obj = json.loads(text, object_pairs_hook=unique, parse_constant=reject)
+    obj = json.loads(text, object_pairs_hook=unique, parse_constant=reject, parse_float=finite)
     if not isinstance(obj,dict) or ("servers" in obj)==("mcpServers" in obj):
         raise ValueError("Provide exactly one of servers or mcpServers")
     root = "servers" if "servers" in obj else "mcpServers"
@@ -29,12 +38,27 @@ def parse(text):
     return obj,root
 
 
+REFERENCE = re.compile(r"\$\{(?:env:|input:)?([A-Za-z_][\w.-]*)\}")
+SECRET_FLAG = re.compile(r"^--?(?:api[-_]?key|password|token|secret|authorization|access[-_]?token)(?:=|$)",re.I)
+
+
 def inspect(obj,root):
     problems,inventory=[],[]
+    inputs = obj.get("inputs", [])
+    declared = set()
+    if not isinstance(inputs,list):
+        problems.append("Expected an array of inputs")
+        inputs = []
+    for item in inputs:
+        key = item.get("id") if isinstance(item,dict) else None
+        if not isinstance(key,str) or not key.strip() or key in declared:
+            problems.append("Missing or duplicate input ID")
+        else:
+            declared.add(key)
     for i,(name,server) in enumerate(obj[root].items(),1):
         def issue(message):
             problems.append(f"Entry {i}: {message}")
-        if not name.strip() or not isinstance(server,dict):
+        if not name.strip() or name != name.strip() or not isinstance(server,dict):
             issue("Invalid name or server")
             continue
         kind=server.get("type","stdio" if "command" in server else "http")
@@ -42,17 +66,33 @@ def inspect(obj,root):
             issue("Unsupported transport")
             continue
         inventory.append({"entry":i,"transport":kind})
+        def check_reference(value):
+            for match in REFERENCE.finditer(value):
+                if match[0].startswith("$"+"{input:") and match[1] not in declared:
+                    issue("Undefined input reference")
         if kind=="stdio":
             if "url" in server or not isinstance(server.get("command"),str) or not server["command"].strip():
                 issue("Expected command without url")
             args=server.get("args",[])
             if not isinstance(args,list) or not all(isinstance(x,str) for x in args):
                 issue("Expected string arguments")
+            else:
+                for index,arg in enumerate(args):
+                    check_reference(arg)
+                    if SECRET_FLAG.match(arg):
+                        value = arg.split("=",1)[1] if "=" in arg else (args[index+1] if index+1<len(args) else "")
+                        if not REFERENCE.fullmatch(value):
+                            issue("Review credential flag in arguments")
+            if "headers" in server:
+                issue("HTTP headers do not belong on a stdio transport")
         else:
+            if "args" in server or "env" in server:
+                issue("Review local process settings on remote transport")
             try:
                 url=server.get("url")
-                if not isinstance(url,str) or any(c.isspace() for c in url) or "command" in server:
+                if not isinstance(url,str) or re.search(r'[\s\\<>"\x00-\x1f\x7f]',url) or "command" in server:
                     raise ValueError
+                check_reference(url)
                 u=urlsplit(url)
                 if not u.hostname or u.username is not None or u.password is not None or u.scheme not in ("https","http") or u.port==0:
                     raise ValueError
@@ -60,14 +100,20 @@ def inspect(obj,root):
                     issue("Review non-local HTTP")
                 if u.query:
                     issue("Review URL query for credentials")
+                if u.fragment:
+                    issue("URL fragments are not sent to the server")
             except ValueError:
                 issue("Invalid HTTP URL or conflicting command")
         for key in ("env","headers"):
             values=server.get(key,{})
             if not isinstance(values,dict) or not all(isinstance(v,str) for v in values.values()):
                 issue("Expected a string map for "+key)
-            elif any(v and not (v.startswith(chr(36)+"{") and v.endswith("}")) for v in values.values()):
-                issue("Review literal values in "+key)
+            else:
+                for v in values.values():
+                    check_reference(v)
+                    raw = v.removeprefix("Bearer ") if key=="headers" else v
+                    if v and not REFERENCE.fullmatch(raw):
+                        issue("Review literal values in "+key)
     return {"servers":inventory,"findings":problems}
 
 

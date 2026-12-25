@@ -3,6 +3,29 @@ from mcp_config import parse, inspect, merge
 
 
 class ProfileTests(unittest.TestCase):
+    def test_reference_and_bearer(self):
+        ref = "$" + "{input:token}"
+        cfg = {"servers":{"x":{"url":"https://example.org","headers":{"Authorization":"Bearer "+ref}}}}
+        self.assertTrue(inspect(cfg,"servers")["findings"])
+        cfg["inputs"] = [{"id":"token"}]
+        self.assertFalse(inspect(cfg,"servers")["findings"])
+        cfg["inputs"].append({"id":"token"})
+        self.assertTrue(inspect(cfg,"servers")["findings"])
+
+    def test_argument_redaction(self):
+        for args in [["--api-key=private-marker"], ["--token","private-marker"]]:
+            cfg = {"servers":{"x":{"command":"tool","args":args}}}
+            result = inspect(cfg,"servers")
+            self.assertTrue(result["findings"])
+            self.assertNotIn("private-marker",str(result))
+
+    def test_nonfinite_number(self):
+        self.assertRaises(ValueError,parse,'{"servers":{},"value":1e9999}')
+
+    def test_mixed_transport(self):
+        result = inspect(*parse('{"servers":{"x":{"url":"https://example.org","args":[]}}}'))
+        self.assertTrue(result["findings"])
+
     def test_merge(self):
         a=parse('{"servers":{"one":{"command":"demo"}}}')
         b=parse('{"servers":{"two":{"url":"https://example.org"}}}')
