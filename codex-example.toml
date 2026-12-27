@@ -1,0 +1,7 @@
+[mcp_servers.notes]
+command = "demo-notes"
+args = ["--readonly"]
+
+[mcp_servers.docs]
+url = "https://example.org/mcp"
+bearer_token_env_var = "DOCS_TOKEN"
