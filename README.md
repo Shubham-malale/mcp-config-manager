@@ -8,6 +8,16 @@
 
 Inspect and combine local JSON server profiles without executing commands, contacting a server or modifying installed clients. Python 3.10+ and no third-party dependencies.
 
+## Inspect Codex alongside a JSON client
+
+~~~sh
+python mcp_config.py codex-example.toml
+~~~
+
+On Python 3.11+ the standard TOML parser reads mcp_servers tables. For a combined dry run, supply the TOML file first and a server-only mcpServers JSON overlay with distinct names second. HTTP header maps are checked like JSON headers. No process is launched. Client-specific permissions and other sections are not inspected. Use JSON only for --write-new to avoid silently dropping TOML settings.
+
+To compare the same server across profiles, use [AI Config Doctor](https://github.com/Shubham-malale/ai-config-doctor) instead of merging.
+
 ## Try two dummy profiles
 
 ~~~sh
@@ -23,7 +33,7 @@ The sample profiles contain no real service endpoints or credentials. The dry ru
 
 The review checks for duplicate input IDs and references to undeclared inputs in supported argument, URL, header and environment fields. It also checks common credential flags such as --api-key and --token, mismatched transport settings and non-finite numbers. Whole environment or input placeholders and Bearer headers containing a single placeholder are recognized. These checks are intentionally conservative and do not resolve variables.
 
-- Accepts strict JSON with either servers or mcpServers. JSONC and other formats are unsupported.
+- Accepts strict JSON with either servers or mcpServers. JSONC is unsupported. Codex TOML is read-only.
 - Preserves the first profile's additional sections. Overlays must use the same root and contain only server definitions. Name conflicts and duplicate JSON properties fail.
 - Checks common stdio, HTTP and SSE shapes. Flags literal header and environment values, URL queries and remote plain HTTP for manual review.
 - Exit codes are 0 for a clean report, 1 for review findings and 2 for malformed profiles, conflicts or file errors.

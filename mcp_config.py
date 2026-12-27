@@ -127,6 +127,32 @@ def inspect(obj,root):
     return {"servers":inventory,"findings":problems}
 
 
+def load_profile(path):
+    text = path.read_text(encoding="utf-8-sig")
+    if path.suffix.lower() != ".toml":
+        return parse(text)
+    if sys.version_info < (3, 11):
+        raise ValueError("Reading TOML requires Python 3.11 or later")
+    import tomllib
+    try:
+        entries = tomllib.loads(text).get("mcp_servers")
+    except (ValueError, RecursionError, OverflowError):
+        raise ValueError("Malformed TOML profile") from None
+    if not isinstance(entries, dict) or not entries:
+        raise ValueError("Expected nonempty mcp_servers tables")
+    servers = {}
+    for key, source in entries.items():
+        if not isinstance(source, dict):
+            raise ValueError("Expected a server table")
+        server = source.copy()
+        if "http_headers" in server:
+            if "headers" in server:
+                raise ValueError("Ambiguous header maps")
+            server["headers"] = server.pop("http_headers")
+        servers[key] = server
+    return {"mcpServers": servers}, "mcpServers"
+
+
 def merge(profiles):
     first,root=profiles[0]
     result={**first,root:dict(first[root])}
@@ -145,7 +171,9 @@ def main(argv=None):
     cli.add_argument("--write-new",help="Save reviewed configurations to a new private file")
     args=cli.parse_args(argv)
     try:
-        obj,key=merge([parse(Path(f).read_text(encoding="utf-8-sig")) for f in args.files])
+        if any(Path(f).suffix.lower() == ".toml" for f in args.files) and args.write_new:
+            cli.error("TOML is inspection-only. Use JSON inputs for --write-new")
+        obj,key=merge([load_profile(Path(f)) for f in args.files])
         report=inspect(obj,key)
         print(json.dumps(report,indent=2))
         if report["findings"]:
@@ -155,6 +183,8 @@ def main(argv=None):
             with os.fdopen(os.open(args.write_new,os.O_CREAT|os.O_EXCL|os.O_WRONLY,0o600),"w",encoding="utf8") as fh:
                 json.dump(obj,fh,indent=2)
         return 0
+    except (UnicodeError, json.JSONDecodeError):
+        cli.error("Invalid encoding or malformed JSON")
     except (OSError,ValueError,RecursionError) as err:
         cli.error("File operation failed; check input and choose an unused output path" if isinstance(err,OSError) else str(err))
 
